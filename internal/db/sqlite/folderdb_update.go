@@ -531,6 +531,9 @@ func (s *folderDB) periodicCheckpointLocked(fs []protocol.FileInfo) {
 			return
 		}
 		defer conn.Close()
+
+		dumpRowsViaConn(context.Background(), conn, s.baseName, "checkpoint(pre)")
+
 		if _, err := conn.ExecContext(context.Background(), `PRAGMA journal_size_limit = 8388608`); err != nil {
 			slog.Debug("PRAGMA journal_size_limit error", slog.String("db", s.baseName), slogutil.Error(err))
 		}
@@ -573,5 +576,7 @@ func (s *folderDB) periodicCheckpointLocked(fs []protocol.FileInfo) {
 				"PRAGMA mmap_size = "+fmt.Sprintf("%d", maxMmapSize),
 			)
 		}
+
+		dumpRowsViaConn(context.Background(), conn, s.baseName, "checkpoint(post)")
 	}
 }

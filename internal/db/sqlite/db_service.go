@@ -94,7 +94,7 @@ func (s *Service) periodic(ctx context.Context) error {
 	defer func() { slog.DebugContext(ctx, "Periodic done in", "t1", time.Since(t1), "t0t1", t1.Sub(t0)) }()
 
 	s.sdb.updateLock.Lock()
-	err := tidy(ctx, s.sdb.sql)
+	err := tidy(ctx, s.sdb.sql, s.sdb.baseName)
 	s.sdb.updateLock.Unlock()
 	if err != nil {
 		return err
@@ -132,7 +132,7 @@ func (s *Service) periodic(ctx context.Context) error {
 			if err := garbageCollectBlocklistsAndBlocksLocked(ctx, fdb); err != nil {
 				return wrap(err)
 			}
-			return tidy(ctx, fdb.sql)
+			return tidy(ctx, fdb.sql, fdb.baseName)
 		}(); err != nil {
 			return wrap(err)
 		}
@@ -142,12 +142,15 @@ func (s *Service) periodic(ctx context.Context) error {
 	}))
 }
 
-func tidy(ctx context.Context, db *sqlx.DB) error {
+func tidy(ctx context.Context, db *sqlx.DB, baseName string) error {
 	conn, err := db.Conn(ctx)
 	if err != nil {
 		return wrap(err)
 	}
 	defer conn.Close()
+
+	dumpRowsViaConn(ctx, conn, baseName, "tidy(pre)")
+
 	_, _ = conn.ExecContext(ctx, `ANALYZE`)
 	_, _ = conn.ExecContext(ctx, `PRAGMA optimize`)
 	_, _ = conn.ExecContext(ctx, `PRAGMA incremental_vacuum`)
@@ -160,6 +163,9 @@ func tidy(ctx context.Context, db *sqlx.DB) error {
 			"PRAGMA mmap_size = "+fmt.Sprintf("%d", maxMmapSize),
 		)
 	}
+
+	dumpRowsViaConn(ctx, conn, baseName, "tidy(post)")
+
 	return nil
 }
 

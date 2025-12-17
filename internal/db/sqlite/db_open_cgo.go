@@ -11,6 +11,7 @@ package sqlite
 import (
 	"database/sql"
 	"fmt"
+	"log/slog"
 	"os"
 	"strings"
 
@@ -68,6 +69,7 @@ func init() {
 				if _, err := conn.Exec(stmt, nil); err != nil {
 					return wrap(err, stmt)
 				}
+				slog.Warn("XXX: ConnectHook: " + stmt)
 			}
 
 			return nil

@@ -102,6 +102,8 @@ func openBase(
 		},
 	}
 
+	dumpRowsViaDb(db, "openBase")
+
 	// Create a specific connection for the schema setup and migration to
 	// run in. We do this because we need to disable foreign keys for the
 	// duration, which is a thing that needs to happen outside of a
@@ -125,6 +127,8 @@ func openBase(
 	if _, err := conn.ExecContext(ctx, "PRAGMA legacy_alter_table = ON"); err != nil {
 		return nil, wrap(err)
 	}
+
+	dumpRowsViaConn(ctx, conn.Conn, db.baseName, "openBase(conn)")
 
 	tx, err := conn.BeginTxx(ctx, nil)
 	if err != nil {
@@ -287,11 +291,17 @@ func (s *baseDB) vacuumAndOptimize() error {
 			"PRAGMA mmap_size = "+fmt.Sprintf("%d", maxMmapSize),
 		)
 	}
+
+	dumpRowsViaDb(s, "vacuumAndOptimize(pre)")
+
 	for _, stmt := range stmts {
 		if _, err := s.sql.Exec(stmt); err != nil {
 			return wrap(err, stmt)
 		}
 	}
+
+	dumpRowsViaDb(s, "vacuumAndOptimize(post)")
+
 	return nil
 }
 
