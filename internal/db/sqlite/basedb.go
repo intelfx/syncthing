@@ -14,6 +14,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -279,6 +280,12 @@ func (s *baseDB) vacuumAndOptimize() error {
 		"VACUUM;",
 		"PRAGMA optimize;",
 		"PRAGMA wal_checkpoint(truncate);",
+	}
+	// XXX HACK
+	if os.Getenv("SYNCTHING_MMAP_RESET") != "" {
+		stmts = append(stmts,
+			"PRAGMA mmap_size = "+fmt.Sprintf("%d", maxMmapSize),
+		)
 	}
 	for _, stmt := range stmts {
 		if _, err := s.sql.Exec(stmt); err != nil {

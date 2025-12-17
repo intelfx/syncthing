@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math/rand"
+	"os"
 	"strings"
 	"time"
 
@@ -152,6 +153,13 @@ func tidy(ctx context.Context, db *sqlx.DB) error {
 	_, _ = conn.ExecContext(ctx, `PRAGMA incremental_vacuum`)
 	_, _ = conn.ExecContext(ctx, `PRAGMA journal_size_limit = 8388608`)
 	_, _ = conn.ExecContext(ctx, `PRAGMA wal_checkpoint(TRUNCATE)`)
+
+	// XXX HACK
+	if os.Getenv("SYNCTHING_MMAP_RESET") != "" {
+		_, _ = conn.ExecContext(ctx,
+			"PRAGMA mmap_size = "+fmt.Sprintf("%d", maxMmapSize),
+		)
+	}
 	return nil
 }
 

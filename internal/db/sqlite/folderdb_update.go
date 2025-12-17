@@ -11,6 +11,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"os"
 	"slices"
 
 	"github.com/jmoiron/sqlx"
@@ -565,5 +566,12 @@ func (s *folderDB) periodicCheckpointLocked(fs []protocol.FileInfo) {
 			s.checkpointsCount++
 		}
 		s.updatePoints = 0
+
+		// XXX HACK
+		if os.Getenv("SYNCTHING_MMAP_RESET") != "" {
+			conn.ExecContext(context.Background(),
+				"PRAGMA mmap_size = "+fmt.Sprintf("%d", maxMmapSize),
+			)
+		}
 	}
 }
