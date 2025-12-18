@@ -23,6 +23,7 @@ const (
 	maxDBConns         = 16
 	minDeleteRetention = 24 * time.Hour
 	pageCacheSize      = 1 << 30
+	maxMmapSize        = ^uintptr(0) >> 1
 )
 
 type DB struct {
