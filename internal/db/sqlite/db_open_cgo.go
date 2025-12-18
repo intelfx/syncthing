@@ -12,9 +12,12 @@ import (
 	"database/sql"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/mattn/go-sqlite3"
 	_ "github.com/mattn/go-sqlite3" // register sqlite3 database driver
+
+	"github.com/docker/go-units"
 )
 
 const (
@@ -27,6 +30,29 @@ var connPragmas []baseDBPragma
 func init() {
 	connPragmas = []baseDBPragma{
 		{"temp_store", "MEMORY"},
+	}
+
+	if cacheStr := os.Getenv("SYNCTHING_CACHE"); cacheStr != "" {
+		cacheStr = strings.TrimSpace(cacheStr)
+		cacheStr = strings.ToLower(cacheStr)
+
+		var cacheBytes int
+		if cacheStr == "1" || cacheStr == "true" || cacheStr == "on" {
+			cacheBytes = pageCacheSize
+		} else if cacheStr == "0" || cacheStr == "false" || cacheStr == "off" {
+			cacheBytes = 0
+		} else if ret, err := units.RAMInBytes(cacheStr); err == nil {
+			cacheBytes = int(ret)
+		} else {
+			slog.Error("Failed to parse $SYNCTHING_LARGE_CACHE: ", cacheStr)
+			cacheBytes = -1
+		}
+
+		if cacheBytes >= 0 {
+			connPragmas = append(connPragmas,
+				baseDBPragma{"cache_size", fmt.Sprintf("%d", -(cacheBytes / 1024))},
+			)
+		}
 	}
 
 	sql.Register(dbDriver, &sqlite3.SQLiteDriver{

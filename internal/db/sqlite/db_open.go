@@ -22,6 +22,7 @@ import (
 const (
 	maxDBConns         = 16
 	minDeleteRetention = 24 * time.Hour
+	pageCacheSize      = 1 << 30
 )
 
 type DB struct {
