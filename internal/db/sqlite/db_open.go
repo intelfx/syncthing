@@ -71,6 +71,11 @@ func Open(path string, opts ...Option) (*DB, error) {
 		{K: "temp_store", V: "MEMORY"},
 		{K: "cache_size", V: fmt.Sprintf("%d", pageCacheSizeValue)},
 	}
+	if os.Getenv("SYNCTHING_MMAP") != "" {
+		connPragmas = append(connPragmas,
+			baseDBPragma{"mmap_size", fmt.Sprintf("%d", maxMmapSize)},
+		)
+	}
 
 	_ = os.MkdirAll(path, 0o700)
 	initTmpDir(path)

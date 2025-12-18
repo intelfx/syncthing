@@ -8,6 +8,7 @@ package sqlite
 
 import (
 	"fmt"
+	"os"
 	"time"
 
 	"github.com/syncthing/syncthing/lib/protocol"
@@ -41,6 +42,11 @@ func openFolderDB(folder, path string, deleteRetention time.Duration) (*folderDB
 	connPragmas := []baseDBPragma{
 		{"temp_store", "MEMORY"},
 		{"cache_size", fmt.Sprintf("%d", pageCacheSizeValue)},
+	}
+	if os.Getenv("SYNCTHING_MMAP") != "" {
+		connPragmas = append(connPragmas,
+			baseDBPragma{"mmap_size", fmt.Sprintf("%d", maxMmapSize)},
+		)
 	}
 
 	base, err := openBase(path, maxDBConns, pragmas, connPragmas, schemas, migrations)
