@@ -56,18 +56,41 @@ type baseDBPragma struct {
 	V string
 }
 
+func makeDSNQuery(commonOptions string, pragmas []baseDBPragma) (string, error) {
+	// commonOptions is already in query-string form like "_fk=true&_rt=true..."
+	v, err := url.ParseQuery(commonOptions)
+	if err != nil {
+		return "", err
+	}
+
+	for _, p := range pragmas {
+		// produces: _pragma=temp_store(MEMORY)
+		v.Add("_pragma", fmt.Sprintf("%s(%s)", p.K, p.V))
+	}
+
+	// Encode() URL-escapes as needed and sorts keys (order usually doesn't matter for DSNs)
+	return v.Encode(), nil
+}
+
 func openBase(
 	path string,
 	maxConns int,
-	pragmas []baseDBPragma,
+	pragmas, connPragmas []baseDBPragma,
 	schemaScripts, migrationScripts []string,
 ) (*baseDB, error) {
 	// Open the database with options to enable foreign keys and recursive
 	// triggers (needed for the delete+insert triggers on row replace).
+
+	// Pass connection-scoped pragmas (mmap_size, cache_size, ...) as DSN options
+	rawQuery, err := makeDSNQuery(commonOptions, connPragmas)
+	if err != nil {
+		return nil, wrap(err)
+	}
+
 	pathURL := url.URL{
 		Scheme:   "file",
 		Path:     fileToUriPath(path),
-		RawQuery: commonOptions,
+		RawQuery: rawQuery,
 	}
 	sqlDB, err := sqlx.Open(dbDriver, pathURL.String())
 	if err != nil {
