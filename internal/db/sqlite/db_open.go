@@ -67,11 +67,16 @@ func Open(path string, opts ...Option) (*DB, error) {
 		"sql/migrations/main/*",
 	}
 
+	connPragmas := []baseDBPragma{
+		{K: "temp_store", V: "MEMORY"},
+		{K: "cache_size", V: fmt.Sprintf("%d", pageCacheSizeValue)},
+	}
+
 	_ = os.MkdirAll(path, 0o700)
 	initTmpDir(path)
 
 	mainPath := filepath.Join(path, "main.db")
-	mainBase, err := openBase(mainPath, maxDBConns, pragmas, nil, schemas, migrations)
+	mainBase, err := openBase(mainPath, maxDBConns, pragmas, connPragmas, schemas, migrations)
 	if err != nil {
 		return nil, err
 	}

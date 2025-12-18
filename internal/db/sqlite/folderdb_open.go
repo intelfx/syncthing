@@ -38,7 +38,12 @@ func openFolderDB(folder, path string, deleteRetention time.Duration) (*folderDB
 		"sql/migrations/folder/*",
 	}
 
-	base, err := openBase(path, maxDBConns, pragmas, nil, schemas, migrations)
+	connPragmas := []baseDBPragma{
+		{"temp_store", "MEMORY"},
+		{"cache_size", fmt.Sprintf("%d", pageCacheSizeValue)},
+	}
+
+	base, err := openBase(path, maxDBConns, pragmas, connPragmas, schemas, migrations)
 	if err != nil {
 		return nil, err
 	}
